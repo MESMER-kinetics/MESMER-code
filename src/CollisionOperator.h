@@ -20,6 +20,7 @@ namespace mesmer
 {
 
   typedef std::map<Reaction*, double, Reaction::ReactionPtrLess> YieldMap;
+  typedef std::map<std::string, double> MolFracMap;
 
   // Forward declarations.
   struct AnalysisData;
@@ -72,6 +73,9 @@ namespace mesmer
 
     // Calculate Yields
     void calculateYields(YieldMap &yieldMap, double &time) const;
+
+    // Calculate Mole Fraction
+    void calculateMoleFraction(MolFracMap &molMap, double& time) const;
 
     // Calculate Trace
     void calculateTrace(const std::string &ref, std::vector<double> &times, std::vector<double> &signal) const;

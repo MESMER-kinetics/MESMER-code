@@ -423,6 +423,29 @@ namespace mesmer
           ppExpRate = ppExpRate->XmlMoveTo("me:experimentalYield");
         }
 
+        // Extract experimental mole fraction values for chiSquare calculation.
+
+        ppExpRate = ppPTpair->XmlMoveTo("me:experimentalMolFrac");
+        while (ppExpRate) {
+          double molFrac(0.0), errorValue(0.0);
+          txt = ppExpRate->XmlRead();
+          stringstream s1(txt); s1 >> molFrac;
+          txt = ppExpRate->XmlReadValue("ref", optional);
+          string ref(txt ? txt : common_ref);
+          txt = ppExpRate->XmlReadValue("Time", false);
+          string Time;
+          if (txt) {
+            stringstream s3(txt); s3 >> Time;
+          }
+          else {
+            Time = "-1.0";
+          }
+          stringstream s4(ppExpRate->XmlReadValue("error")); s4 >> errorValue;
+          thisPair.set_experimentalMolFrac(ppExpRate, ref, Time, molFrac, errorValue);
+          m_pSys->m_Flags.bIndependentErrors &= (errorValue > 0.0); // Assume independent errors.
+          ppExpRate = ppExpRate->XmlMoveTo("me:experimentalMolFrac");
+        }
+
         // Extract experimental eigenvalues for chiSquare calculation.
 
         ppExpRate = ppPTpair->XmlMoveTo("me:experimentalEigenvalue");
@@ -617,6 +640,7 @@ namespace mesmer
     for (size_t i(0); i < PandTs.size(); ++i) {
       npnts += PandTs[i].m_rates.size();
       npnts += PandTs[i].m_yields.size();
+      npnts += PandTs[i].m_molFracs.size();
       npnts += PandTs[i].m_eigenvalues.size();
       for (size_t j(0); j < PandTs[i].m_rawDataSets.size(); ++j) {
         npnts += PandTs[i].m_rawDataSets[j].data.size();
@@ -679,6 +703,11 @@ namespace mesmer
       for (size_t i(0); i < yields.size(); ++i) {
         bDataWritten = true;
         rateCoeffTable << conditions.str() << formatFloat(yields[i].m_value, 6, 15) << formatFloat(yields[i].m_calcValue, 6, 15) << endl;
+      }
+      const vector<conditionSet>& molFracs = PandTs[calPoint].m_molFracs;
+      for (size_t i(0); i < molFracs.size(); ++i) {
+        bDataWritten = true;
+        rateCoeffTable << conditions.str() << formatFloat(molFracs[i].m_value, 6, 15) << formatFloat(molFracs[i].m_calcValue, 6, 15) << endl;
       }
       const vector<conditionSet>& eigenvalues = PandTs[calPoint].m_eigenvalues;
       for (size_t i(0); i < eigenvalues.size(); ++i) {
@@ -773,6 +802,12 @@ namespace mesmer
         ParallelManager::instance().broadcastDouble(&tmp, 1, broadcastRank);
         yields[i].m_calcValue = tmp;
       }
+      vector<conditionSet>& molFracs = PandTs[calPoint].m_molFracs;
+      for (size_t i(0); i < molFracs.size(); ++i) {
+        double tmp = molFracs[i].m_calcValue;
+        ParallelManager::instance().broadcastDouble(&tmp, 1, broadcastRank);
+        molFracs[i].m_calcValue = tmp;
+      }
       vector<conditionSet>& eigenvalues = PandTs[calPoint].m_eigenvalues;
       for (size_t i(0); i < eigenvalues.size(); ++i) {
         double tmp = eigenvalues[i].m_calcValue;
@@ -833,6 +868,13 @@ namespace mesmer
         for (size_t i(0); i < yields.size(); ++i) {
           double error = (bIndependentErrors) ? yields[i].m_error : 1.0;
           double tmp = (yields[i].m_value - yields[i].m_calcValue) / error;
+          residuals[calPoint] += tmp;
+          chiSquared += tmp * tmp;
+        }
+        const vector<conditionSet>& molFracs = PandTs[calPoint].m_molFracs;
+        for (size_t i(0); i < molFracs.size(); ++i) {
+          double error = (bIndependentErrors) ? molFracs[i].m_error : 1.0;
+          double tmp = (molFracs[i].m_value - molFracs[i].m_calcValue) / error;
           residuals[calPoint] += tmp;
           chiSquared += tmp * tmp;
         }
@@ -917,6 +959,9 @@ namespace mesmer
 
         // Add elements for yields.
         WriteDataToXml(pp, PandTs[i].m_yields);
+
+        // Add elements for mole fractions.
+        WriteDataToXml(pp, PandTs[i].m_molFracs);
 
         // Add elements for eigenvalues.
         WriteDataToXml(pp, PandTs[i].m_eigenvalues);

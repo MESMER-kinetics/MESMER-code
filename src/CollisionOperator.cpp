@@ -2194,9 +2194,9 @@ namespace mesmer
   void CollisionOperator::calculateYields(YieldMap& yieldMap, double& time) const {
 
     //
-    // Yields are calculated by integrating the term Sum_i ki pi.
-    // This effectively involves integration of pi between 0 and
-    // infinity. This integral leads to the expression Sum_i ki M^(-1)pi_0.
+    // Yields are calculated by integrating the term Sum_i k_i p_i.
+    // This effectively involves integration of p_i between 0 and
+    // infinity. This integral leads to the expression Sum_i ki M^(-1)p_i,0.
     // The inversion is effected by inverting the eigenvalue expression, 
     // i.e. M^(-1) = FV(eigenvalues)^(-1)V^TF^(-1).
     //
@@ -2251,6 +2251,53 @@ namespace mesmer
         yield += to_double(ktemp[i] * wrk[rxnMatrixLoc + i]);
       }
       yieldMap[sinkReaction] = yield;
+    }
+
+  }
+
+  // Calculate Mole Fraction
+  void CollisionOperator::calculateMoleFraction(MolFracMap& molMap, double& time) const {
+
+    // Get initial distribution.
+    size_t smsize = m_eigenvalues.size();
+    vector<qd_real> wrk(smsize, qd_real(0.0));
+    if (!projectedInitialDistrbtn(wrk)) {
+      throw std::runtime_error("Projection of initial distribution failed.");
+    }
+
+    if (time > 0.0) {
+
+      // Experimental time.
+
+      for (size_t j(0); j < smsize; ++j) {
+        qd_real tmp = m_meanOmega * m_eigenvalues[j];
+        wrk[j] *= exp(tmp * time);
+      }
+    }
+
+    wrk *= (*m_eigenvectors);
+    for (size_t j(0); j < smsize; ++j) {
+      wrk[j] *= m_eqVector[j];
+    }
+
+    // Calculate the population of each isomer.
+
+    Reaction::molMapType::const_iterator ipos = m_isomers.begin();
+    for (; ipos != m_isomers.end(); ++ipos) {
+      Molecule* isomer = ipos->first;
+      double totalIsomerPopulation(0.0);
+      size_t ii = size_t(ipos->second) + size_t(isomer->getColl().get_colloptrsize());
+      for (size_t i(ipos->second) ; i < ii ; i++) {
+        totalIsomerPopulation += to_double(wrk[i]);
+      }
+      molMap[isomer->getName()] = totalIsomerPopulation;
+    }
+
+    // Calculate the population of each source.
+
+    for (ipos = m_sources.begin(); ipos != m_sources.end(); ++ipos) {
+      Molecule* source = ipos->first;
+      molMap[source->getName()] = to_double(wrk[ipos->second]);
     }
 
   }

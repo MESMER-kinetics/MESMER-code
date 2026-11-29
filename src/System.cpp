@@ -497,7 +497,7 @@ namespace mesmer
           m_Env.collisionTemperature = m_pConditionsManager->PTPointTemp(calPoint);
           m_Env.radiationTemperature = m_pConditionsManager->PTPointRadT(calPoint);
           m_Env.radiationAttenuation = m_pConditionsManager->PTPointRadAttn(calPoint);
-          m_Env.photolysisFrequency  = m_pConditionsManager->PTPointPhotoFrq(calPoint);
+          m_Env.photolysisFrequency = m_pConditionsManager->PTPointPhotoFrq(calPoint);
           m_Env.beta = 1.0 / (boltzmann_RCpK * m_Env.collisionTemperature);
 
           map<Reaction*, double> excessConcs = m_pConditionsManager->PTPointExcessConcs(calPoint);
@@ -579,6 +579,8 @@ namespace mesmer
               calcRateCoefficients(mesmerRates, lossRates, calPoint);
 
               calcYields(calPoint);
+
+              calcMolFrac(calPoint);
 
               calcEigenvalues(calPoint);
 
@@ -698,6 +700,8 @@ namespace mesmer
 
     calcYields(nConds);
 
+    calcMolFrac(nConds);
+
     calcEigenvalues(nConds);
 
     double data(0.0);
@@ -775,8 +779,8 @@ namespace mesmer
     for (size_t i(0); i < expRates.size(); ++i) {
 
       string ref1, ref2, refReaction;
-      double expRate(0.0), expErr(0.0);
-      expRates[i].get_conditionSet(ref1, ref2, refReaction, expRate, expErr);
+      double expRate(0.0), expErr(0.0), time(0.0);
+      expRates[i].get_conditionSet(ref1, ref2, refReaction, time, expRate, expErr);
 
       // Get the position of ref1 and ref2 inside m_SpeciesSequence vector
       int seqMatrixLoc1(-1), seqMatrixLoc2(-1);
@@ -838,12 +842,9 @@ namespace mesmer
     //
     YieldMap yieldMap;
     try {
-      string product, yieldTime, ref;
-      double expYield(0.0), expErr(0.0);
-      expYields[0].get_conditionSet(product, yieldTime, ref, expYield, expErr);
-
-      double time;
-      stringstream s1(yieldTime); s1 >> time;
+      string ref1, ref2, refreaction;
+      double time(0.0), expYield(0.0), expErr(0.0);
+      expYields[0].get_conditionSet(ref1, ref2, refreaction, time, expYield, expErr);
 
       m_collisionOperator.calculateYields(yieldMap, time);
     }
@@ -856,8 +857,8 @@ namespace mesmer
     for (size_t i(0); i < expYields.size(); ++i) {
 
       string ref1, ref2, refReaction;
-      double expYield(0.0), expErr(0.0);
-      expYields[i].get_conditionSet(ref1, ref2, refReaction, expYield, expErr);
+      double time(0.0), expYield(0.0), expErr(0.0);
+      expYields[i].get_conditionSet(ref1, ref2, refReaction, time, expYield, expErr);
 
       // Is there a wild card in ref1?
       size_t found = ref1.find("*");
@@ -889,6 +890,60 @@ namespace mesmer
     return;
   }
 
+  void System::calcMolFrac(const size_t calPoint) {
+
+    vector<conditionSet> expMolFracs;
+    m_pConditionsManager->get_experimentalMolFrac(calPoint, expMolFracs);
+    if (expMolFracs.size() == 0)
+      return;
+
+    vector<double> calcMolFrac(expMolFracs.size(), 0.0);
+    MolFracMap molMap;
+    //
+    // Calculate mole fractions for these conditions. Assume all mole fractions are measured at the same time.
+    //
+    try {
+      string ref1, ref2, refReaction;
+      double time(0.0), expMolFrac(0.0), expErr(0.0);
+      expMolFracs[0].get_conditionSet(ref1, ref2, refReaction, time, expMolFrac, expErr);
+
+      m_collisionOperator.calculateMoleFraction(molMap, time);
+    }
+    catch (std::runtime_error& e) {
+      cerr << "Error: during calculation of Chi^2 for Mole Fractions:" << endl;
+      cerr << e.what() << endl;
+      return;
+    }
+
+    for (size_t i(0); i < expMolFracs.size(); ++i) {
+
+      string ref1, ref2, refReaction;
+      double time(0.0), expMolFrac(0.0), expErr(0.0);
+      expMolFracs[i].get_conditionSet(ref1, ref2, refReaction, time, expMolFrac, expErr);
+
+      // Is there a wild card in ref1?
+      size_t found = ref1.find("*");
+      bool wild(found != string::npos);
+      string base;
+      if (wild)
+        base = ref1.substr(0, found - 1);
+
+      double molFrac(0.0);
+      MolFracMap::const_iterator molFracitr = molMap.begin();
+      for (; molFracitr != molMap.end(); ++molFracitr) {
+        string ref = molFracitr->first;
+        if (ref1 == ref || (wild && ref.find(base) != string::npos))
+          molFrac += molFracitr->second;
+      }
+
+      calcMolFrac[i] = molFrac;
+    }
+
+    m_pConditionsManager->set_calculatedMolFrac(calPoint, calcMolFrac);
+
+    return;
+  }
+
   void System::calcEigenvalues(const size_t calPoint) {
 
     vector<conditionSet> expEigenvalues;
@@ -897,8 +952,8 @@ namespace mesmer
     for (size_t i(0); i < expEigenvalues.size(); ++i) {
 
       string ref1, ref2, strIdEigenvalue;
-      double expEigenvalue(0.0), expErr(0.0);
-      expEigenvalues[i].get_conditionSet(ref1, ref2, strIdEigenvalue, expEigenvalue, expErr);
+      double time(0.0), expEigenvalue(0.0), expErr(0.0);
+      expEigenvalues[i].get_conditionSet(ref1, ref2, strIdEigenvalue, time, expEigenvalue, expErr);
 
       size_t idEigenvalue;
       stringstream s1(strIdEigenvalue); s1 >> idEigenvalue;

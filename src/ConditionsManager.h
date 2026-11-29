@@ -11,14 +11,15 @@ namespace mesmer
   struct conditionSet
   {
   public:
-    conditionSet(std::string ref1, std::string ref2, std::string refReaction, double value, double error) :
-      m_ref1(ref1), m_ref2(ref2), m_refReaction(refReaction), m_value(value), m_error(error), m_calcValue(0.0)
+    conditionSet(std::string ref1, std::string ref2, std::string refReaction, double time, double value, double error) :
+      m_ref1(ref1), m_ref2(ref2), m_refReaction(refReaction), m_time(time), m_value(value), m_error(error), m_calcValue(0.0)
     {}
 
-    void get_conditionSet(std::string& ref1, std::string& ref2, std::string& refReaction, double& value, double& error) {
+    void get_conditionSet(std::string& ref1, std::string& ref2, std::string& refReaction, double &time, double& value, double& error) {
       ref1 = m_ref1;
       ref2 = m_ref2;
       refReaction = m_refReaction;
+      time = m_time;
       value = m_value;
       error = m_error;
     }
@@ -26,6 +27,7 @@ namespace mesmer
     std::string m_ref1;
     std::string m_ref2;
     std::string m_refReaction;
+    double m_time;
     double m_value;
     double m_error;
     double m_calcValue;
@@ -82,6 +84,7 @@ namespace mesmer
 
     std::vector<conditionSet> m_rates;
     std::vector<conditionSet> m_yields;
+    std::vector<conditionSet> m_molFracs;
     std::vector<conditionSet> m_eigenvalues;
     std::vector<RawDataSet>   m_rawDataSets;
     std::vector<PersistPtr>   m_expDataPtrs;
@@ -105,20 +108,31 @@ namespace mesmer
 
     void set_experimentalRates(PersistPtr ppData, std::string ref1, std::string ref2, std::string refReaction, double value, double error) {
       if (ref1.size() > 0 && ref2.size() > 0) {
-        m_rates.push_back(conditionSet(ref1, ref2, refReaction, value, error));
+        m_rates.push_back(conditionSet(ref1, ref2, refReaction, 0.0, value, error));
         m_expDataPtrs.push_back(ppData);
       }
     }
 
     void set_experimentalYields(PersistPtr ppData, std::string ref, std::string yieldTime, double value, double error) {
       if (ref.size() > 0 && yieldTime.size() > 0) {
-        m_yields.push_back(conditionSet(ref, yieldTime, std::string(""), value, error));
+        double time;
+        stringstream ss(yieldTime); ss >> time;
+        m_yields.push_back(conditionSet(ref, std::string(""), std::string(""), time, value, error));
+        m_expDataPtrs.push_back(ppData);
+      }
+    }
+
+    void set_experimentalMolFrac (PersistPtr ppData, std::string ref, std::string Time, double value, double error) {
+      if (ref.size() > 0 && Time.size() > 0) {
+        double time;
+        stringstream ss(Time); ss >> time;
+        m_molFracs.push_back(conditionSet(ref, std::string(""), std::string(""), time, value, error));
         m_expDataPtrs.push_back(ppData);
       }
     }
 
     void set_experimentalEigenvalues(PersistPtr ppData, std::string eigenvalueID, double value, double error) {
-      m_eigenvalues.push_back(conditionSet(std::string(""), std::string(""), eigenvalueID, value, error));
+      m_eigenvalues.push_back(conditionSet(std::string(""), std::string(""), eigenvalueID, 0.0, value, error));
       m_expDataPtrs.push_back(ppData);
     }
 
@@ -131,6 +145,12 @@ namespace mesmer
     void set_calcYields(std::vector<double>& calcYields) {
       for (size_t i(0); i < calcYields.size(); ++i) {
         m_yields[i].m_calcValue = calcYields[i];
+      }
+    };
+
+    void set_calcMolFracs(std::vector<double>& calcMolFracs) {
+      for (size_t i(0); i < calcMolFracs.size(); ++i) {
+        m_molFracs[i].m_calcValue = calcMolFracs[i];
       }
     };
 
@@ -214,6 +234,16 @@ namespace mesmer
     void set_calculatedYields(size_t index, std::vector<double>& calcYields)
     {
       PandTs[index].set_calcYields(calcYields);
+    }
+
+    void get_experimentalMolFrac(size_t index, std::vector<conditionSet>& molFracs) const
+    {
+      molFracs = PandTs[index].m_molFracs;
+    }
+
+    void set_calculatedMolFrac(size_t index, std::vector<double>& calcMolFracs)
+    {
+      PandTs[index].set_calcMolFracs(calcMolFracs);
     }
 
     void get_experimentalEigenvalues(size_t index, std::vector<conditionSet>& eigenvalues) const
