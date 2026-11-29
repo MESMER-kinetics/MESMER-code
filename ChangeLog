@@ -1,3 +1,12 @@
+2026-Nov-29 Struan Robertson
+
+		* ConditionsManager.h/.cpp, System.h/.cpp, CollisionOperator.h/.cpp:
+		Added a new method to calculate the Chi^2 contribution of the mole 
+		fraction of a species at a given time.
+		
+		* J-dependent FTST: Minor correction to the higher degress of freedom
+		method. 
+
 2026-Nov-15 Struan Robertson
 
 		* PhaseIntegrals.cpp: J-dependent FTST: Added rotational matrix code.

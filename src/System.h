@@ -98,6 +98,7 @@ namespace mesmer
 
     void calcRateCoefficients(const qdMatrix& mesmerRates, const qdMatrix& lossRates, const size_t calPoint);
     void calcYields(const size_t calPoint);
+    void calcMolFrac(const size_t calPoint);
     void calcEigenvalues(const size_t calPoint);
     void calcRawData(const size_t calPoint);
 

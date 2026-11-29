@@ -521,7 +521,7 @@ namespace mesmer
       InstMoI(Ba, Bb, Bc);
 
       // Calculate the determinant of the Wilson G Matrix.
-      m_knmtcFctr[i] = sqrt(B0 * B0 * B0) * sin(angles[0]) * sin(angles[1]);
+      m_knmtcFctr[i] = sqrt(Ba * Bb * Bc) * sin(angles[0]) * sin(angles[1]);
 
       // Calculate potential energy.
       m_potential[i] = m_pFTSTPotential->HinderingPotential(rxnCrd, angles);
@@ -649,7 +649,7 @@ namespace mesmer
       m_rot2 = rotZ * rotY;
 
       // Calculate the determinant of the Wilson G Matrix.
-      m_knmtcFctr[i] = sqrt(B0 * B0 * B0) * sin(angles[0]) * sin(angles[2]);
+      m_knmtcFctr[i] = sqrt(Ba * Bb * Bc) * sin(angles[0]) * sin(angles[2]);
 
       // Calculate potential energy.
       m_potential[i] = m_pFTSTPotential->HinderingPotential(rxnCrd, angles);
@@ -788,7 +788,7 @@ namespace mesmer
       m_rot2 = rotZ * dmtmp;
 
       // Calculate the determinant of the Wilson G Matrix.
-      m_knmtcFctr[i] = sqrt(B0 * B0 * B0) * sin(angles[0]) * sin(angles[2]);
+      m_knmtcFctr[i] = sqrt(Ba * Bb * Bc) * sin(angles[0]) * sin(angles[2]);
 
       // Calculate potential energy.
       m_potential[i] = m_pFTSTPotential->HinderingPotential(rxnCrd, angles);
