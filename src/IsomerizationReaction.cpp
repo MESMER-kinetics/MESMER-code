@@ -280,7 +280,7 @@ namespace mesmer
       m_GrainKfmc[i] = m_GrainFlux[j] / rctGrainDOS[i];
     }
 
-    // the code that follows is for printing of the f & r k(E)s
+    // The code that follows is for printing of the f & r k(E)s.
     if (getFlags().kfEGrainsEnabled){
       stest << "\nk_f(e) grains for " << getName() << ":\n{\n";
       for (size_t i = 0; i < MaximumGrain; ++i){
