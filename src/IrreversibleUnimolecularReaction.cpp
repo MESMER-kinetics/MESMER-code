@@ -189,6 +189,9 @@ namespace mesmer
     vector<double> rctGrainDOS;
     m_rct1->getDOS().getGrainDensityOfStates(rctGrainDOS) ;
 
+    vector<double> rctGrainEne;
+    m_rct1->getDOS().getGrainEnergies(rctGrainEne);
+
     calcEffGrnThresholds();
     const int forwardTE = get_EffGrnFwdThreshold();
     calcFluxFirstNonZeroIdx();
@@ -203,14 +206,15 @@ namespace mesmer
       m_GrainKfmc[i] = m_GrainFlux[j] / rctGrainDOS[i];
     }
 
-    // the code that follows is for printing the forward k(E)s
+    // The code that follows is for printing the forward k(E)s.
     if (getFlags().kfEGrainsEnabled){
       stest << "\nk_f(e) grains for " << getName() << ":\n{\n";
       for (size_t i = 0; i < MaximumGrain; ++i){
-        stest << m_GrainKfmc[i] << endl;
+        stest << setw(15) << formatFloat(rctGrainEne[i], 6, 15) << " " << formatFloat(m_GrainKfmc[i], 6, 15) << endl;
       }
       stest << "}\n";
     }
+
     if (getFlags().grainTSsosEnabled){
       stest << "\nN(e) for TS of " << getName() << " (referenced to " << (this->get_reactant())->getName() << " energy):\n{\n";
       for (size_t i = 0; i < MaximumGrain; ++i){

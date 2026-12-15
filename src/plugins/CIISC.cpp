@@ -94,7 +94,7 @@ namespace mesmer
     size_t threshold = size_t(get_ThresholdEnergy(pReact) / cellSize);
 
     double coll_frq = pReact->get_reactant()->getColl().get_collisionFrequency();
-    for (size_t i(0), j(threshold) ; i < MaximumCell; ++i) {
+    for (size_t i(0), j(threshold) ; i < MaximumCell; ++i, ++j) {
       // Calculate microcanonical rate coefficients using CIISC expression.
       rxnFlux[i] = coll_frq * (m_CIISCProb * exp(-double(i)*coeff) + m_BaseTransDecay);
       rxnFlux[i] *= rctCellDOS[j];
